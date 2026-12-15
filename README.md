@@ -20,3 +20,6 @@ The validation workflow also stages the compiled, tested site on the `gh-pages` 
 
 ## Everyday workflow (research preview)
 Create an identity once, save its public and encrypted private key, retain the passphrase separately, and restore the identity from its encrypted backup in a new session. Restore performs a local encrypt/decrypt check. Personal encryption requires confirmation of key backup; external recipients still require independent fingerprint verification. Choose a recovered filename manually. Use synthetic files until independent review; do not replace your only copy of important data.
+
+## Stillform visual system (3.2)
+An original product exhibition with code-rendered dimensional artwork, a seven-tool gallery, responsive local workspace and light/dark appearance. The visual direction references Apple-style product hierarchy and Everhold's restrained ivory/evergreen palette. No external assets or tracking are introduced; the cryptographic format and algorithms are unchanged.

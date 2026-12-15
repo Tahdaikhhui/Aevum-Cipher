@@ -62,3 +62,6 @@ function resetInspect(){$('inspectresult').hidden=true;for(const id of ['inspect
 $('inspectfile').onchange=resetInspect;
 run('inspectbutton',async()=>{resetInspect();const o=await read('inspectfile',Math.ceil(MAX*4/3)+16384),m=await invoke('inspectEnvelope',o);$('inspectversion').textContent='Aevum envelope v'+m.version;$('inspectsuite').textContent=m.suite;$('inspectrecipient').textContent=m.recipient;$('inspectbytes').textContent=m.ciphertextBytes.toLocaleString();$('inspectresult').hidden=false;set('Structure checked. Metadata remains unauthenticated.');});
 $('inspectdecrypt').onclick=()=>{const f=$('inspectfile').files[0];if(!f)return;const transfer=new DataTransfer();transfer.items.add(f);$('envelope').files=transfer.files;invalidateRecovered();navigate('decrypt');set('Envelope selected. Load the intended recipient’s private key and passphrase.');};
+
+// Gallery cards open the actual local tools; no external requests or preview-only screens.
+for(const b of document.querySelectorAll('[data-launch]'))b.onclick=()=>{if(busy)return;navigate(b.dataset.launch);$('workspace').scrollIntoView({block:'start'});$('workspace').focus({preventScroll:true});};
