@@ -57,3 +57,37 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  stage-pages-branch:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: verify
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: aevum-static-site
+          path: ${{ runner.temp }}/aevum-validated-site
+      - name: Stage tested site on gh-pages (fallback publishing source)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          if git ls-remote --exit-code --heads origin refs/heads/gh-pages; then
+            git fetch origin refs/heads/gh-pages:refs/remotes/origin/gh-pages
+            git switch --detach origin/gh-pages
+            git rm -rf --ignore-unmatch .
+          else
+            git switch --orphan gh-pages
+          fi
+          cp -a "$RUNNER_TEMP/aevum-validated-site/." .
+          touch .nojekyll
+          printf '%s\\n' "$GITHUB_SHA" > build-revision.txt
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Stage validated Aevum site $GITHUB_SHA"
+            git push origin HEAD:refs/heads/gh-pages
+          fi

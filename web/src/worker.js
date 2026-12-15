@@ -1,5 +1,5 @@
-import {createIdentity,seal,openEnvelope,fingerprint} from './crypto.js';
-const operations={createIdentity,seal,openEnvelope,fingerprint};
+import {createIdentity,seal,openEnvelope,fingerprint,inspectEnvelope} from './crypto.js';
+const operations={createIdentity,seal,openEnvelope,fingerprint,inspectEnvelope};
 let busy=false;
 self.onmessage=async({data})=>{
   const {id,operation,args}=data;

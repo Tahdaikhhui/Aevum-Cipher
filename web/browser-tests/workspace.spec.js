@@ -21,8 +21,16 @@ test('local graphical encrypt/decrypt flow and wrong password',async({page})=>{
   await page.locator('#seal').click();
   await expect(page.locator('#sealedSave')).toBeVisible({timeout:30000});
   const envelope=await download('#sealedSave');
-  await page.getByRole('button',{name:'Decrypt Recover protected data'}).click();
-  await page.locator('#envelope').setInputFiles({name:'message.aevum',mimeType:'application/json',buffer:await readFile(envelope)});
+  await page.locator('[data-panel=inspect]').click();
+  await page.locator('#inspectfile').setInputFiles({name:'bad.aevum',mimeType:'application/json',buffer:Buffer.from('{}')});
+  await page.locator('#inspectbutton').click();
+  await expect(page.locator('#inspectresult')).toBeHidden();
+  await page.locator('#inspectfile').setInputFiles({name:'message.aevum',mimeType:'application/json',buffer:await readFile(envelope)});
+  await page.locator('#inspectbutton').click();
+  await expect(page.locator('#inspectresult')).toBeVisible();
+  await expect(page.locator('#inspectversion')).toHaveText('Aevum envelope v1');
+  await page.locator('#inspectdecrypt').click();
+  await expect(page.locator('#decrypt')).toBeVisible();
   await page.locator('#privatekey').setInputFiles({name:'private.json',mimeType:'application/json',buffer:await readFile(priv)});
   await page.locator('#unlock').fill('not the right password');
   await page.locator('#open').click();
