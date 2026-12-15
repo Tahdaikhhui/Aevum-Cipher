@@ -17,3 +17,6 @@ Run `npm run benchmark` in web for synthetic benchmarks. The Research panel incl
 
 ## Pages publishing fallback
 The validation workflow also stages the compiled, tested site on the `gh-pages` branch. If custom Actions deployment fails, repository administrators can select Settings → Pages → Deploy from a branch → gh-pages → /(root) → Save. GitHub does not automatically publish branch commits made using GITHUB_TOKEN; use an authorized manual push or reconfigure/run the Pages build for later updates. The branch is generated output, not source. The public URL must be verified after deployment.
+
+## Everyday workflow (research preview)
+Create an identity once, save its public and encrypted private key, retain the passphrase separately, and restore the identity from its encrypted backup in a new session. Restore performs a local encrypt/decrypt check. Personal encryption requires confirmation of key backup; external recipients still require independent fingerprint verification. Choose a recovered filename manually. Use synthetic files until independent review; do not replace your only copy of important data.
