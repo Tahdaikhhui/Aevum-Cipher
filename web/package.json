@@ -1,0 +1,21 @@
+{
+  "name": "aevum-cipher",
+  "version": "3.0.0-rc.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "build": "node build.mjs",
+    "test:browser": "playwright test",
+    "benchmark": "node benchmark.mjs"
+  },
+  "dependencies": {
+    "@noble/post-quantum": "0.5.4",
+    "@noble/hashes": "2.0.1",
+    "@noble/ciphers": "2.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "@playwright/test": "1.58.2"
+  }
+}
