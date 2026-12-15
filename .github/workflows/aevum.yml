@@ -1,5 +1,6 @@
 name: Aevum Cipher validation
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main, aevum-cipher-v3]
@@ -35,16 +36,18 @@ jobs:
           path: web/dist
           include-hidden-files: true
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     needs: verify
     runs-on: ubuntu-24.04
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      - uses: actions/configure-pages@v5
       - uses: actions/download-artifact@v4
         with:
           name: aevum-static-site
