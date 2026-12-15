@@ -45,6 +45,9 @@ var recovered;
 var busy = false;
 var verified = null;
 var selectedPublic = null;
+var ownMode = false;
+var privateDownloaded = false;
+var publicDownloaded = false;
 var controls = () => [...document.querySelectorAll("button,input,textarea,select")];
 var set = (s) => status.textContent = s;
 function download(bytes, name) {
@@ -120,6 +123,8 @@ $("plainfile").onchange = () => {
   $("fileinfo").textContent = $("plainfile").files[0] ? $("plainfile").files[0].size.toLocaleString() + " bytes" : "No file selected.";
 };
 function resetRecipient() {
+  ownMode = false;
+  $("verifylabel").textContent = "I compared the fingerprint with my recipient through a trusted channel.";
   verified = null;
   $("recipientfp").textContent = "";
   $("verifiedcheck").checked = false;
@@ -129,19 +134,77 @@ function resetRecipient() {
 async function recipient() {
   return selectedPublic || await read("recipient", 16384);
 }
-$("usekey").onclick = () => {
-  if (!identity) return;
+async function ownRecipient() {
+  if (!identity) throw Error("Create or restore your identity in Key Studio first");
+  if (!privateDownloaded || !publicDownloaded) throw Error("Download both keys before using your identity");
   resetRecipient();
   selectedPublic = identity.publicKey;
+  ownMode = true;
   $("recipient").value = "";
-  $("recipientnote").textContent = "Using public key from current key studio. Check its fingerprint.";
+  verified = await fingerprint(selectedPublic);
+  $("recipientfp").textContent = verified;
+  $("recipientnote").textContent = "Using your loaded identity.";
+  $("verifylabel").textContent = "I have backed up my keys and passphrase and understand that lost keys cannot be recovered.";
   navigate("encrypt");
+  set("Confirm your backup before encrypting.");
+}
+run("usekey", ownRecipient);
+run("ownrecipient", ownRecipient);
+$("useprivate").onclick = () => {
+  if (!identity) return;
+  $("privatekey").value = "";
+  $("usecurrent").checked = true;
+  invalidateRecovered();
+  navigate("decrypt");
+};
+function updateIdentity() {
+  $("sessionstate").textContent = identity ? "Identity loaded in this session. It is not saved by the app." : "No identity loaded. Create one or restore your backup.";
+  $("privatehint").textContent = identity ? "Loaded identity is available. Passphrase still required." : "No loaded identity.";
+  $("backupstate").textContent = privateDownloaded && publicDownloaded ? "Both key downloads requested. Verify that you saved them and retain your passphrase." : "Download and safely retain both keys before encrypting anything.";
+  if (!identity) $("usecurrent").checked = false;
+}
+function discardIdentity() {
+  identity = null;
+  privateDownloaded = publicDownloaded = false;
+  resetRecipient();
+  selectedPublic = null;
+  $("recipientnote").textContent = "No recipient selected.";
+  $("recipient").value = "";
+  $("keyresults").hidden = true;
+  $("fingerprint").textContent = "";
+  $("usecurrent").checked = false;
+  invalidateRecovered();
+  updateIdentity();
+}
+run("restore", async () => {
+  discardIdentity();
+  try {
+    const priv = await read("restorefile", 16384), pub = priv.pub, fp = await fingerprint(pub), msg = new TextEncoder().encode("Aevum identity recovery check"), envelope = await seal(msg, pub), plain = await openEnvelope(envelope, priv, $("restorepass").value);
+    try {
+      if (new TextDecoder().decode(plain) !== "Aevum identity recovery check") throw Error("Identity recovery test failed");
+      identity = { publicKey: pub, privateKey: priv };
+      $("fingerprint").textContent = fp;
+      $("keyresults").hidden = false;
+      updateIdentity();
+      set("Identity restored. Local recovery test passed. Save both keys for backup.");
+    } finally {
+      plain.fill(0);
+    }
+  } finally {
+    $("restorepass").value = "";
+  }
+});
+$("usecurrent").onchange = () => {
+  invalidateRecovered();
+  if ($("usecurrent").checked) $("privatekey").value = "";
 };
 function invalidateEncrypted() {
   encrypted = null;
   $("sealedSave").hidden = true;
 }
 function invalidateRecovered() {
+  $("namelabel").hidden = true;
+  $("recoveredname").value = "recovered.bin";
   recovered?.fill(0);
   recovered = null;
   $("preview").value = "";
@@ -151,28 +214,43 @@ function invalidateRecovered() {
 $("message").addEventListener("input", invalidateEncrypted);
 $("plainfile").addEventListener("change", invalidateEncrypted);
 $("envelope").addEventListener("change", invalidateRecovered);
-$("privatekey").addEventListener("change", invalidateRecovered);
+$("privatekey").addEventListener("change", () => {
+  $("usecurrent").checked = false;
+  invalidateRecovered();
+});
 $("source").onchange = () => {
   invalidateEncrypted();
   $("filelabel").hidden = $("source").value !== "file";
   $("textlabel").hidden = !$("filelabel").hidden;
 };
 run("generate", async () => {
-  identity = null;
-  $("keyresults").hidden = true;
+  discardIdentity();
   try {
     if ($("newpass").value !== $("confirm").value) throw Error("Passphrases do not match");
     identity = await createIdentity($("newpass").value);
     $("fingerprint").textContent = await fingerprint(identity.publicKey);
     $("keyresults").hidden = false;
+    updateIdentity();
     set("Save both keys and store the private key safely.");
   } finally {
     $("newpass").value = $("confirm").value = "";
     hidePass();
   }
 });
-$("pubsave").onclick = () => identity && save(identity.publicKey, "aevum-public.json");
-$("privsave").onclick = () => identity && save(identity.privateKey, "aevum-private.json");
+$("pubsave").onclick = () => {
+  if (identity) {
+    save(identity.publicKey, "aevum-public.json");
+    publicDownloaded = true;
+    updateIdentity();
+  }
+};
+$("privsave").onclick = () => {
+  if (identity) {
+    save(identity.privateKey, "aevum-private.json");
+    privateDownloaded = true;
+    updateIdentity();
+  }
+};
 $("recipient").onchange = () => {
   selectedPublic = null;
   resetRecipient();
@@ -181,7 +259,7 @@ $("recipient").onchange = () => {
 run("check", async () => {
   verified = await fingerprint(await recipient());
   $("recipientfp").textContent = verified;
-  set("Compare fingerprint through a trusted channel.");
+  set(ownMode ? "Confirm your key backup." : "Compare fingerprint through a trusted channel.");
 });
 run("seal", async () => {
   encrypted = null;
@@ -206,15 +284,14 @@ run("seal", async () => {
 });
 $("sealedSave").onclick = () => encrypted && save(encrypted, "message.aevum");
 run("open", async () => {
-  recovered?.fill(0);
-  recovered = null;
-  $("preview").value = "";
-  $("previewlabel").hidden = true;
-  $("plainSave").hidden = true;
+  invalidateRecovered();
   try {
-    recovered = await openEnvelope(await read("envelope", Math.ceil(MAX * 4 / 3) + 16384), await read("privatekey", 16384), $("unlock").value);
+    recovered = await openEnvelope(await read("envelope", Math.ceil(MAX * 4 / 3) + 16384), $("usecurrent").checked ? identity?.privateKey || (() => {
+      throw Error("No loaded identity");
+    })() : await read("privatekey", 16384), $("unlock").value);
     $("plainSave").hidden = false;
     $("previewlabel").hidden = false;
+    $("namelabel").hidden = false;
     try {
       $("preview").value = new TextDecoder("utf-8", { fatal: true }).decode(recovered);
     } catch {
@@ -225,7 +302,11 @@ run("open", async () => {
     $("unlock").value = "";
   }
 });
-$("plainSave").onclick = () => recovered && download(recovered, "recovered.bin");
+$("plainSave").onclick = () => {
+  if (!recovered) return;
+  const n = $("recoveredname").value.trim().replace(/[\\/:*?"<>|\x00-\x1f]/g, "_");
+  download(recovered, n && n !== "." && n !== ".." ? n : "recovered.bin");
+};
 $("clear").onclick = () => {
   worker?.terminate();
   worker = null;
@@ -246,6 +327,7 @@ $("clear").onclick = () => {
   $("previewlabel").hidden = true;
   ["fingerprint", "recipientfp"].forEach((id) => $(id).textContent = "");
   ["keyresults", "sealedSave", "plainSave"].forEach((id) => $(id).hidden = true);
+  discardIdentity();
   hidePass();
   resetDigest();
   resetInspect();
@@ -320,4 +402,16 @@ $("inspectdecrypt").onclick = () => {
   invalidateRecovered();
   navigate("decrypt");
   set("Envelope selected. Load the intended recipient\u2019s private key and passphrase.");
+};
+for (const b of document.querySelectorAll("[data-launch]")) b.onclick = () => {
+  if (busy) return;
+  navigate(b.dataset.launch);
+  $("workspace").scrollIntoView({ block: "start" });
+  $("workspace").focus({ preventScroll: true });
+};
+for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => {
+  if (busy) return;
+  navigate(b.dataset.open);
+  $("workspace").scrollIntoView({ block: "start" });
+  $("workspace").focus({ preventScroll: true });
 };
