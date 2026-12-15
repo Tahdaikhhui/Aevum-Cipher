@@ -1,0 +1,7 @@
+# Aevum research envelope v1
+
+Unaudited application-specific format. No interoperability or formal security claim. Uses ML-KEM-1024 per FIPS 203; P-384 ECDH via WebCrypto; XChaCha20-Poly1305 via noble; scrypt N=131072,r=8,p=1. Public key fingerprint SHA-384 of canonical JSON. Binary fields use canonical padded standard base64. Canonical JSON is UTF-8 with fixed property order reconstructed by the parser; no spaces.
+
+Envelope header in order: v,kind,suite,to,kem,ep,salt,nonce. The 32-byte ML-KEM shared secret and 48-byte P-384 shared secret are concatenated in that order. HKDF-SHA512 uses the header's 32-byte salt and info equal to UTF-8 'Aevum envelope v1 / SHA-512 transcript' followed by SHA-512 of canonical header bytes. Output length 32 bytes. AEAD additional data is the entire canonical header. Payload length limit 32 MiB. Private-key header order: v,kind,suite,kdf,salt,nonce,pub; private key encrypted with scrypt-derived 32-byte key. Public key header order v,kind,suite,pq,ec. Randomness from crypto.getRandomValues and underlying library CSPRNG. No automatic downgrade. Unknown fields rejected. No sender authentication, forward secrecy or metadata length hiding. No guarantee that this combiner is robust against component failure; independent review required.
+
+Pre-release v1 test artifacts generated before this transcript-digest change must be discarded. The version has not been released.
