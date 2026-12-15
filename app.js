@@ -409,3 +409,9 @@ for (const b of document.querySelectorAll("[data-launch]")) b.onclick = () => {
   $("workspace").scrollIntoView({ block: "start" });
   $("workspace").focus({ preventScroll: true });
 };
+for (const b of document.querySelectorAll("[data-open]")) b.onclick = () => {
+  if (busy) return;
+  navigate(b.dataset.open);
+  $("workspace").scrollIntoView({ block: "start" });
+  $("workspace").focus({ preventScroll: true });
+};
