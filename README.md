@@ -13,4 +13,4 @@ Legacy engine removed. Old ciphertext is incompatible; preserve old keys and rec
 See SECURITY.md and research/CONTINUUM.md. MIT license.
 
 ## Research tools
-Run `npm run benchmark` in web for synthetic benchmarks. The Research panel includes a local self-check. CI publishes a downloadable offline preview artifact with SHA-256 checksums; run its serve.mjs with Node 22+ on localhost. See research/THREAT-MODEL.md. Checksums are not signatures. Repository rename and Pages settings require repository administration.
+Run `npm run benchmark` in web for synthetic benchmarks. The Research panel includes a local self-check. CI publishes a downloadable offline preview artifact with SHA-256 checksums; run its serve.mjs with Node 22+ on localhost. See research/THREAT-MODEL.md. Checksums are not signatures. Repository: https://github.com/Tahdaikhhui/Aevum-Cipher. Website: https://tahdaikhhui.github.io/Aevum-Cipher/ (deployment status is shown in Actions).

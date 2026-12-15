@@ -12,16 +12,16 @@ test('local graphical encrypt/decrypt flow and wrong password',async({page})=>{
   await expect(page.locator('#keyresults')).toBeVisible({timeout:30000});
   async function download(id){const promise=page.waitForEvent('download');await page.locator(id).click();return await (await promise).path();}
   const pub=await download('#pubsave'),priv=await download('#privsave');
-  await page.getByRole('button',{name:'02 / Encrypt'}).click();
+  await page.getByRole('button',{name:'Encrypt Protect text or files'}).click();
   await page.locator('#recipient').setInputFiles({name:'public.json',mimeType:'application/json',buffer:await readFile(pub)});
   await page.locator('#check').click();
   await expect(page.locator('#recipientfp')).toHaveText(/^[0-9a-f]{96}$/);
   await page.locator('#message').fill(text);
-  page.once('dialog',d=>d.accept());
+  await page.locator('#verifiedcheck').check();
   await page.locator('#seal').click();
   await expect(page.locator('#sealedSave')).toBeVisible({timeout:30000});
   const envelope=await download('#sealedSave');
-  await page.getByRole('button',{name:'03 / Decrypt'}).click();
+  await page.getByRole('button',{name:'Decrypt Recover protected data'}).click();
   await page.locator('#envelope').setInputFiles({name:'message.aevum',mimeType:'application/json',buffer:await readFile(envelope)});
   await page.locator('#privatekey').setInputFiles({name:'private.json',mimeType:'application/json',buffer:await readFile(priv)});
   await page.locator('#unlock').fill('not the right password');
@@ -37,3 +37,5 @@ test('local graphical encrypt/decrypt flow and wrong password',async({page})=>{
   await expect(page.locator('#plainSave')).toBeHidden();
   expect(external).toEqual([]);
 });
+
+test('responsive workspace, theme and guide navigation',async({page})=>{await page.setViewportSize({width:375,height:812});await page.goto('/');expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.locator('#theme').click();await expect(page.locator('html')).toHaveAttribute('data-theme','dark');await page.locator('[data-panel=guide]').click();await expect(page.locator('#guide')).toBeVisible();await page.locator('#startguide').click();await expect(page.locator('#identity')).toBeVisible();await page.locator('#clear').click();await expect(page.locator('#textcount')).toHaveText('0 bytes');});
