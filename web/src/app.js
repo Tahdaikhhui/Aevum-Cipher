@@ -65,3 +65,5 @@ $('inspectdecrypt').onclick=()=>{const f=$('inspectfile').files[0];if(!f)return;
 
 // Gallery cards open the actual local tools; no external requests or preview-only screens.
 for(const b of document.querySelectorAll('[data-launch]'))b.onclick=()=>{if(busy)return;navigate(b.dataset.launch);$('workspace').scrollIntoView({block:'start'});$('workspace').focus({preventScroll:true});};
+
+for(const b of document.querySelectorAll('[data-open]'))b.onclick=()=>{if(busy)return;navigate(b.dataset.open);$('workspace').scrollIntoView({block:'start'});$('workspace').focus({preventScroll:true});};

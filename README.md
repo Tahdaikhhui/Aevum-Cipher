@@ -23,3 +23,6 @@ Create an identity once, save its public and encrypted private key, retain the p
 
 ## Stillform visual system (3.2)
 An original product exhibition with code-rendered dimensional artwork, a seven-tool gallery, responsive local workspace and light/dark appearance. The visual direction references Apple-style product hierarchy and Everhold's restrained ivory/evergreen palette. No external assets or tracking are introduced; the cryptographic format and algorithms are unchanged.
+
+## Editorial presentation (3.3)
+Centered product-led landing page, three full-width feature chapters and four complementary panels. All launch controls open the real local workspace. Visual changes do not modify the cryptographic format.
