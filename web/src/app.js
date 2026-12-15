@@ -1,4 +1,18 @@
-import {createIdentity,seal,openEnvelope,fingerprint,MAX} from './crypto.js';
+const MAX=32*1024*1024;
+let worker=null, sequence=0;
+function invoke(operation,...args){
+  if(!worker)worker=new Worker(new URL('./worker.js',import.meta.url),{type:'module'});
+  const id=++sequence;
+  return new Promise((resolve,reject)=>{
+    const active=worker;
+    const cleanup=()=>{active.removeEventListener('message',onMessage);active.removeEventListener('error',onError);};
+    const onMessage=e=>{if(e.data.id!==id)return;cleanup();if(e.data.ok)resolve(e.data.value);else reject(Error(e.data.error));};
+    const onError=()=>{cleanup();active.terminate();worker=null;reject(Error('Local cryptographic worker failed'));};
+    active.addEventListener('message',onMessage);active.addEventListener('error',onError);
+    try{active.postMessage({id,operation,args},operation==='seal'?[args[0].buffer]:[]);}catch(e){cleanup();reject(e);}
+  });
+}
+const createIdentity=(...args)=>invoke('createIdentity',...args),seal=(...args)=>invoke('seal',...args),openEnvelope=(...args)=>invoke('openEnvelope',...args),fingerprint=(...args)=>invoke('fingerprint',...args);
 const $=id=>document.getElementById(id),status=$('status');let identity,encrypted,recovered,busy=false,verified=null;
 const controls=()=>[...document.querySelectorAll('button,input,textarea,select')];
 const set=s=>status.textContent=s;
@@ -12,8 +26,8 @@ run('generate',async()=>{identity=null;$('keyresults').hidden=true;try{if($('new
 $('pubsave').onclick=()=>identity&&save(identity.publicKey,'aevum-public.json');$('privsave').onclick=()=>identity&&save(identity.privateKey,'aevum-private.json');
 $('recipient').onchange=()=>{verified=null;$('recipientfp').textContent='';encrypted=null;$('sealedSave').hidden=true;};
 run('check',async()=>{verified=await fingerprint(await read('recipient',16384));$('recipientfp').textContent=verified;set('Compare fingerprint through a trusted channel.');});
-run('seal',async()=>{encrypted=null;$('sealedSave').hidden=true;const pub=await read('recipient',16384);if(!verified||verified!==await fingerprint(pub)||!window.confirm('Verified recipient fingerprint through a trusted channel?'))throw Error('Verify fingerprint first');let bytes;try{if($('source').value==='file'){const f=$('plainfile').files[0];if(!f||f.size>MAX)throw Error('Select a file up to 32 MiB');bytes=new Uint8Array(await f.arrayBuffer());}else{bytes=new TextEncoder().encode($('message').value);}encrypted=await seal(bytes,pub);$('sealedSave').hidden=false;set('Encryption complete. Save envelope.');}finally{bytes?.fill(0);}});
+run('seal',async()=>{encrypted=null;$('sealedSave').hidden=true;const pub=await read('recipient',16384);if(!verified||verified!==await fingerprint(pub)||!window.confirm('Verified recipient fingerprint through a trusted channel?'))throw Error('Verify fingerprint first');let bytes;try{if($('source').value==='file'){const f=$('plainfile').files[0];if(!f||f.size>MAX)throw Error('Select a file up to 32 MiB');bytes=new Uint8Array(await f.arrayBuffer());}else{bytes=new TextEncoder().encode($('message').value);}encrypted=await seal(bytes,pub);$('sealedSave').hidden=false;set('Encryption complete. Save envelope.');}finally{if(bytes?.byteLength)bytes.fill(0);}});
 $('sealedSave').onclick=()=>encrypted&&save(encrypted,'message.aevum');
 run('open',async()=>{recovered?.fill(0);recovered=null;$('plainSave').hidden=true;try{recovered=await openEnvelope(await read('envelope',Math.ceil(MAX*4/3)+16384),await read('privatekey',16384),$('unlock').value);$('plainSave').hidden=false;set('Authentication succeeded. Recovered '+recovered.length+' bytes.');}finally{$('unlock').value='';}});
 $('plainSave').onclick=()=>recovered&&download(recovered,'recovered.bin');
-$('clear').onclick=()=>{identity=encrypted=verified=null;recovered?.fill(0);recovered=null;document.querySelectorAll('input,textarea').forEach(e=>e.value='');['fingerprint','recipientfp'].forEach(id=>$(id).textContent='');['keyresults','sealedSave','plainSave'].forEach(id=>$(id).hidden=true);set('Cleared. Memory erasure cannot be guaranteed.');};
+$('clear').onclick=()=>{worker?.terminate();worker=null;identity=encrypted=verified=null;recovered?.fill(0);recovered=null;document.querySelectorAll('input,textarea').forEach(e=>e.value='');['fingerprint','recipientfp'].forEach(id=>$(id).textContent='');['keyresults','sealedSave','plainSave'].forEach(id=>$(id).hidden=true);set('Cleared. Memory erasure cannot be guaranteed.');};
