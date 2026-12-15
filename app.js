@@ -403,3 +403,9 @@ $("inspectdecrypt").onclick = () => {
   navigate("decrypt");
   set("Envelope selected. Load the intended recipient\u2019s private key and passphrase.");
 };
+for (const b of document.querySelectorAll("[data-launch]")) b.onclick = () => {
+  if (busy) return;
+  navigate(b.dataset.launch);
+  $("workspace").scrollIntoView({ block: "start" });
+  $("workspace").focus({ preventScroll: true });
+};
