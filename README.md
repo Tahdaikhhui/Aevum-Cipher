@@ -26,3 +26,6 @@ An original product exhibition with code-rendered dimensional artwork, a seven-t
 
 ## Editorial presentation (3.3)
 Centered product-led landing page, three full-width feature chapters and four complementary panels. All launch controls open the real local workspace. Visual changes do not modify the cryptographic format.
+
+## Titanium visual identity (3.4)
+Neutral white, graphite and titanium surfaces with a restrained sapphire-blue accent. Original SVG artwork and light/dark palettes updated throughout. All cryptographic algorithms and file formats are unchanged. The source and root publishing assets are synchronized for this visual-only release.
